@@ -1,0 +1,12 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+artifacts/
+public/assets/_lab/

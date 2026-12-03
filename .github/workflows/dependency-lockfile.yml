@@ -1,0 +1,82 @@
+name: Dependency Lockfile
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dependency-lockfile.yml'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-lockfile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      missing: ${{ steps.lock.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Generate initial lockfile
+        id: lock
+        run: |
+          set -eu
+          if [ -f package-lock.json ]; then
+            echo 'missing=false' >> "$GITHUB_OUTPUT"
+          else
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            echo 'missing=true' >> "$GITHUB_OUTPUT"
+          fi
+          node -e "const l=require('./package-lock.json'); if(l.lockfileVersion!==3 || !l.packages || !l.packages['']) throw Error('Invalid npm lockfile')"
+      - name: Verify clean dependency installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Export verified lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 14
+
+  persist:
+    needs: resolve
+    if: needs.resolve.outputs.missing == 'true' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-lockfile
+          path: .
+      - name: Commit verified lockfile
+        env:
+          TARGET_BRANCH: ${{ github.event.repository.default_branch }}
+          VALIDATED_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          test -s package-lock.json
+          git fetch origin "$TARGET_BRANCH"
+          test "$(git rev-parse FETCH_HEAD)" = "$VALIDATED_SHA" || { echo '::error::Branch changed; rerun on current HEAD.'; exit 1; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- package-lock.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'chore: add verified npm lockfile'
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"

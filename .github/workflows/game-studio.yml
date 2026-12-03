@@ -1,0 +1,99 @@
+name: Game Studio CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicar no GitHub Pages (requer Pages configurado)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-studio-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    if: github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && github.event.issue.title == '[studio-ci] validate')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-tools.txt
+      - run: python -m unittest discover -s tests/python -v
+      - run: python -m tools.validate_assets
+      - run: python -m tools.prepare_lab
+      - name: Sprite pipeline evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprite-pipeline-evidence
+          path: artifacts/sprites/
+          retention-days: 14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require versioned lockfile
+        run: |
+          test -s package-lock.json || { echo '::error::Run Dependency Lockfile on the default branch first.'; exit 1; }
+      - name: Reproducible installation
+        run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: CI summary
+        if: always()
+        run: |
+          echo '## Game Studio validation' >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Status before artifact upload: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '- Check job steps for individual tests and download the evidence artifacts.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Playtest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Compiled game
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-web
+          path: dist/
+          retention-days: 7
+      - name: Pages artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

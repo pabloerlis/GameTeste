@@ -1,0 +1,144 @@
+name: Test Check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-check.yml'
+      - 'src/**'
+      - 'public/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'requirements-tools.txt'
+      - 'playwright.config.ts'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'index.html'
+  pull_request:
+    paths:
+      - '.github/workflows/test-check.yml'
+      - 'src/**'
+      - 'public/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'requirements-tools.txt'
+      - 'playwright.config.ts'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'index.html'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-check-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests (Python and TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Python tools
+        run: python -m pip install -r requirements-tools.txt
+      - name: Prepare reports
+        run: mkdir -p artifacts/unit
+      - name: Python tests
+        id: python
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests/python -v 2>&1 | tee artifacts/unit/python.log
+      - name: TypeScript tests
+        id: typescript
+        if: always() && !cancelled()
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/unit
+          npm run test:unit 2>&1 | tee artifacts/unit/typescript.log
+      - name: Unit test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-evidence
+          path: artifacts/unit/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Unit summary
+        if: always()
+        env:
+          PYTHON_RESULT: ${{ steps.python.outcome }}
+          TS_RESULT: ${{ steps.typescript.outcome }}
+        run: |
+          printf '## Unit tests\n- Commit: %s\n- Python: %s\n- TypeScript: %s\n' "$GITHUB_SHA" "$PYTHON_RESULT" "$TS_RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run check
+      - name: Prepare test assets
+        run: |
+          python -m pip install -r requirements-tools.txt
+          python -m tools.validate_assets
+          python -m tools.prepare_lab
+      - name: Compile game for tests
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        id: playwright
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: npm run test:e2e -- --project="$PROJECT"
+      - name: Browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.project }}-evidence
+          path: |
+            playwright-report/
+            test-results/
+            artifacts/sprites/processed/contact-sheet.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Browser summary
+        if: always()
+        env:
+          PROJECT: ${{ matrix.project }}
+          RESULT: ${{ steps.playwright.outcome }}
+        run: |
+          printf '## Browser tests\n- Commit: %s\n- Project: %s\n- Playwright: %s\n' "$GITHUB_SHA" "$PROJECT" "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f test-results/results.json ]; then
+            node -e 'const s=require("./test-results/results.json").stats; console.log("- Expected: "+s.expected+"\n- Unexpected: "+s.unexpected+"\n- Flaky: "+s.flaky+"\n- Skipped: "+s.skipped)' >> "$GITHUB_STEP_SUMMARY"
+          fi

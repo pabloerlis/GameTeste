@@ -1,0 +1,75 @@
+name: Sprite Workshop
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Caminho PNG de entrada no repositório
+        required: true
+        type: string
+      frames:
+        description: Quantidade de frames
+        required: true
+        type: number
+      columns:
+        description: Colunas do grid
+        required: true
+        type: number
+      slot_width:
+        required: true
+        type: number
+      slot_height:
+        required: true
+        type: number
+      frame_width:
+        required: true
+        type: number
+      frame_height:
+        required: true
+        type: number
+      fps:
+        default: 12
+        type: number
+permissions:
+  contents: read
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-tools.txt
+      - name: Process source
+        env:
+          SOURCE: ${{ inputs.source }}
+          FRAMES: ${{ inputs.frames }}
+          COLUMNS: ${{ inputs.columns }}
+          SW: ${{ inputs.slot_width }}
+          SH: ${{ inputs.slot_height }}
+          FW: ${{ inputs.frame_width }}
+          FH: ${{ inputs.frame_height }}
+          FPS: ${{ inputs.fps }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from tools.sprites import normalize
+          root = Path.cwd()
+          source = (root / os.environ['SOURCE']).resolve()
+          source.relative_to(root)
+          if source.suffix.lower() != '.png':
+              raise ValueError('expected PNG input')
+          vals = [int(os.environ[k]) for k in ('FRAMES','COLUMNS','SW','SH','FW','FH','FPS')]
+          if not (1 <= vals[0] <= 128 and 1 <= vals[1] <= 128 and all(1 <= n <= 2048 for n in vals[2:6]) and 1 <= vals[6] <= 120):
+              raise ValueError('workshop input exceeds limits')
+          if vals[0]*vals[4]*vals[5] > 16000000 or vals[1]*vals[2]*((vals[0]+vals[1]-1)//vals[1])*vals[3] > 16000000:
+              raise ValueError('image pixel budget exceeded')
+          normalize(source, 'artifacts/workshop', *vals)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sprite-workshop
+          path: artifacts/workshop/
+          retention-days: 14

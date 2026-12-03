@@ -1,0 +1,22 @@
+name: Actions Health
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/actions-health.yml'
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GITHUB_RUN_ID"
+          test -n "$GITHUB_SHA"
+          test "$RUNNER_OS" = Linux
+          printf 'Actions runner OK\nRepository: %s\nCommit: %s\nRun: %s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID"
+          printf '## Actions health\nRunner initialized successfully.\n' >> "$GITHUB_STEP_SUMMARY"

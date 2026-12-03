@@ -71,7 +71,7 @@ export class WatchkeeperRig {
     part(0, 0, 0, 0);
     if (p.blade < .45) {
       ctx.save();
-      ctx.translate(2, 0);
+      ctx.translate(5, 0);
       part(5, 20, 42, p.arm * .12);
       ctx.restore();
     }

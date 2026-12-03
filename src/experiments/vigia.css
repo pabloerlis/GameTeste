@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; color: #edf2f5; background: #101720; }
+body { margin: 0; }
+.study { width: min(100%, 850px); margin: auto; padding: 20px 16px 16px; }
+header { text-align: center; }
+header a { color: #b6ccdf; font-size: 14px; }
+.eyebrow { margin: 14px 0 4px; color: #eab375; text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: bold; }
+h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.6rem); }
+.intro { margin: 5px 0 16px; color: #aab9c8; }
+#iso-world { width: min(100%, 384px); aspect-ratio: 8 / 5; margin: auto; background: #121c2a; box-shadow: 0 0 0 1px #344757; }
+#iso-world canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+button { min-height: 42px; padding: 7px 12px; border: 1px solid #4a6377; border-radius: 5px; color: #edf2f5; background: #212e3e; font: inherit; font-size: 14px; cursor: pointer; }
+button[aria-pressed="true"] { border-color: #eab375; background: #3d322a; }
+button:focus-visible, a:focus-visible { outline: 2px solid #ffcb8c; outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: default; }
+#study-status, .meta { text-align: center; margin: 9px 0 0; }
+.meta { color: #aab9c8; font-size: 13px; }

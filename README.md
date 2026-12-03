@@ -59,3 +59,7 @@ Consulte [VALIDATION.md](docs/VALIDATION.md) para evidências, resultados e bloq
 - [Sistema de controles](docs/CONTROLS.md): teclado, mouse, toque e gamepad.
 
 - [Gerenciamento de cenas](docs/SCENES.md): ciclo de vida, transições e recuperação.
+
+## Estudo isométrico: Vigia das Ruínas
+
+Após iniciar o laboratório, abra [`iso.html`](iso.html) no mesmo servidor. É uma tela independente para avaliar um sprite de 80 px, contraste, encaixe no piso e zoom, sem alterar o laboratório original. Veja [decisões e escopo](docs/ISO_CHARACTER.md).

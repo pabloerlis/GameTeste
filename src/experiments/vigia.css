@@ -16,3 +16,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffcb8c; outline-offs
 button:disabled { opacity: .55; cursor: default; }
 #study-status, .meta { text-align: center; margin: 9px 0 0; }
 .meta { color: #aab9c8; font-size: 13px; }
+.motion-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin:14px auto 0; max-width:540px; }
+.motion-tools > label { font-size:14px; color:#c8d3de; }
+select { min-height:42px; padding:6px 9px; border:1px solid #4a6377; border-radius:5px; background:#212e3e; color:#edf2f5; font:inherit; font-size:14px; }
+select:focus-visible,input:focus-visible { outline:2px solid #ffcb8c; outline-offset:2px; }
+.frame-label { display:flex; align-items:center; flex:0 0 100%; gap:8px; justify-content:center; }
+.frame-label input { width:min(62%,240px); min-height:30px; accent-color:#eab375; }
+.exports { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:8px; }
+.exports button { min-height:38px; font-size:12px; background:#182432; }

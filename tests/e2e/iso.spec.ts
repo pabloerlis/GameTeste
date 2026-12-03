@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test('isometric study renders the sprite and compares contrast and foot anchor', async ({ page }, info) => {
   const errors: string[] = [];
@@ -46,4 +47,60 @@ test('isometric study renders the sprite and compares contrast and foot anchor',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.screenshot({ path: info.outputPath('vigia-sombra-pivo.png'), fullPage: true });
   expect(errors).toEqual([]);
+});
+
+test('all eight clips render different frames and export a matched atlas', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/iso.html');
+  const world = page.locator('#iso-world');
+  const select = page.getByLabel('Animação', { exact: true });
+  const slider = page.getByRole('slider', { name: 'Quadro' });
+  await expect(select.locator('option')).toHaveCount(8);
+  const signature = () => world.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const data = canvas.getContext('2d')!.getImageData(120, 35, 145, 130).data;
+    let hash = 0;
+    for (const item of data) hash = (Math.imul(31, hash) + item) | 0;
+    return hash;
+  });
+  for (const [name, frame] of [['idle',7],['walk',4],['run',3],['attack',6],['guard',4],['dodge',5],['hit',2],['fall',12]] as const) {
+    await select.selectOption(name);
+    await expect(world).toHaveAttribute('data-motion',name);
+    await expect(world).toHaveAttribute('data-frame','1');
+    const before = await signature();
+    await slider.fill(String(frame));
+    await expect(world).toHaveAttribute('data-frame',String(frame));
+    await expect.poll(signature).not.toBe(before);
+    if (name === 'attack' || name === 'fall') await page.screenshot({path:info.outputPath('vigia-'+name+'.png'),fullPage:true});
+  }
+  await page.getByRole('button',{ name:'Reiniciar animação' }).click();
+  await expect(world).toHaveAttribute('data-frame','12',{timeout:3000});
+  await expect(page.getByRole('button',{name:'Reproduzir'})).toBeVisible();
+  const pendingPng = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Baixar atlas PNG'}).click();
+  const png = await pendingPng;
+  expect(png.suggestedFilename()).toBe('Vigia-animacoes.png');
+  await png.saveAs(info.outputPath(png.suggestedFilename()));
+  const pendingJson = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Baixar metadados JSON'}).click();
+  const json = await pendingJson;
+  expect(json.suggestedFilename()).toBe('Vigia-animacoes.json');
+  await json.saveAs(info.outputPath(json.suggestedFilename()));
+  const metadata = JSON.parse(await readFile(info.outputPath(json.suggestedFilename()), 'utf8'));
+  expect(Object.keys(metadata.frames)).toHaveLength(86);
+  expect(metadata.meta.anchorPx).toEqual({x:80,y:105});
+  const pngUrl = 'data:image/png;base64,' + (await readFile(info.outputPath(png.suggestedFilename()))).toString('base64');
+  const invalid = await page.evaluate(async ({ pngUrl, frames }) => {
+    const image = new Image(); image.src = pngUrl;
+    await image.decode();
+    const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+    const ctx = canvas.getContext('2d')!; ctx.drawImage(image,0,0);
+    return Object.entries(frames).filter(([, {frame:{x,y,w,h}}]) => {
+      const pixels = ctx.getImageData(x,y,w,h).data;
+      const alpha = (i: number,j: number) => pixels[(j*w+i)*4+3];
+      for (let i=0;i<w;i++) if(alpha(i,0)||alpha(i,h-1)) return true;
+      for (let j=0;j<h;j++) if(alpha(0,j)||alpha(w-1,j)) return true;
+      return !pixels.some((v,i)=>i%4===3&&v>0);
+    }).map(([key])=>key);
+  }, {pngUrl,frames:metadata.frames as Record<string,{frame:{x:number,y:number,w:number,h:number}}>});
+  expect(invalid).toEqual([]);
 });

@@ -7,15 +7,25 @@
 </head>
 <body>
   <main class="study">
-    <header><a href="./">← Laboratório original</a><p class="eyebrow">GameTeste · Estudo 01</p><h1>Vigia das Ruínas</h1><p class="intro">Um primeiro teste de personagem em escala de jogo.</p></header>
+    <header><a href="./">← Laboratório original</a><p class="eyebrow">GameTeste · Estudo 02</p><h1>Vigia das Ruínas</h1><p class="intro">Veja as animações do personagem em escala de jogo.</p></header>
     <div id="iso-world" role="img" aria-label="O Vigia das Ruínas sobre um piso de pedra isométrico"></div>
     <div class="tools" aria-label="Controles do estudo">
       <button id="contrast" type="button" aria-pressed="false" disabled>Piso em sombra</button>
       <button id="anchor" type="button" aria-pressed="false" disabled>Mostrar ponto dos pés</button>
       <button id="zoom" type="button" aria-pressed="false" disabled>Zoom 2×</button>
     </div>
+    <div class="motion-tools" aria-label="Controles de animação">
+      <label for="motion">Animação</label><select id="motion" disabled></select>
+      <button id="replay" type="button" disabled>Reiniciar animação</button>
+      <button id="pause" type="button" disabled>Pausar</button>
+      <label for="frame" class="frame-label">Quadro <input id="frame" type="range" min="1" max="12" value="1" disabled></label>
+    </div>
+    <div class="exports" aria-label="Exportação">
+      <button id="export-png" type="button" disabled>Baixar atlas PNG</button>
+      <button id="export-json" type="button" disabled>Baixar metadados JSON</button>
+    </div>
     <p id="study-status" role="status">Carregando estudo…</p>
-    <p class="meta">Sprite de 80 px · Piso 2:1 · Uma direção, sem animação</p>
+    <p class="meta">Sprite de 80 px · Piso 2:1 · Oito animações · Uma direção</p>
   </main>
   <script type="module" src="/src/experiments/vigia.ts"></script>
 </body>

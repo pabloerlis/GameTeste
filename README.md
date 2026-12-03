@@ -62,4 +62,4 @@ Consulte [VALIDATION.md](docs/VALIDATION.md) para evidências, resultados e bloq
 
 ## Estudo isométrico: Vigia das Ruínas
 
-Após iniciar o laboratório, abra [`iso.html`](iso.html) no mesmo servidor. É uma tela independente para avaliar um sprite de 80 px, contraste, encaixe no piso e zoom, sem alterar o laboratório original. Veja [decisões e escopo](docs/ISO_CHARACTER.md).
+Após iniciar o laboratório, abra [`iso.html`](iso.html) no mesmo servidor. É uma tela independente para avaliar e exportar oito animações do sprite de 80 px, além de contraste, encaixe no piso e zoom, sem alterar o laboratório original. Veja [decisões e escopo](docs/ISO_CHARACTER.md).

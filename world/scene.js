@@ -46,7 +46,7 @@ function resize(){
   const half=Math.max(7.07,8.65/aspect);
   camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(pixel ? .46:Math.min(1.65,window.devicePixelRatio||1));
+  renderer.setPixelRatio(pixel ? .46:Math.min(w<640?1.18:1.45,window.devicePixelRatio||1));
   renderer.setSize(w,h,false);
 }
 new ResizeObserver(resize).observe(stage); resize();
@@ -505,9 +505,11 @@ function poseModel(dt){
 }
 
 function loop(t){
-  const dt=clock.last?Math.min(.06,(t-clock.last)/1000):0;clock.last=t;clock.time+=dt;
+  const dt=clock.last?Math.min(.135,(t-clock.last)/1000):0;clock.last=t;clock.time+=dt;
   if(hero){
-    step(dt);poseModel(dt);
+    const pieces=Math.max(1,Math.ceil(dt/.046));
+    for(let i=0;i<pieces;i++)step(dt/pieces);
+    poseModel(dt);
     quest.open=damp(quest.open,quest.opened?1:0,9,dt);
     lid.rotation.x=-quest.open*1.5;
     ring.visible=!quest.opened;

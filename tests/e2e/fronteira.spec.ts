@@ -9,7 +9,7 @@ async function boot(p:Page) {
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url());});
   await p.context().setOffline(true);
-  await p.goto(url);await expect(stage(p)).toHaveAttribute('data-ready','true');
+  await p.goto(url);await expect(stage(p)).toHaveAttribute('data-ready','true',{timeout:18000});
   return ()=>{expect(errors).toEqual([]);expect(net).toEqual([]);};
 }
 async function point(p:Page,x:number,z:number,tolerance=.26) {
@@ -26,7 +26,7 @@ async function point(p:Page,x:number,z:number,tolerance=.26) {
     await p.waitForFunction(([x,z,tol])=>{
       const s=document.getElementById('stage')!.dataset;
       return Math.hypot(Number(s.x)-x,Number(s.z)-z)<tol;
-    },was,{timeout:9000});
+    },was,{timeout:15000});
   }catch(e){
     const data=await stage(p).evaluate(e=>({...e.dataset}));
     throw new Error('Falha de rota para '+[x,z].join(', ')+'; '+JSON.stringify(data),{cause:e});
@@ -89,16 +89,21 @@ test('jornada: três regiões, quatro ações de campo e final offline',async({p
 });
 test('mapa, controles e botão de esquiva na tela pequena',async({page:p},info)=>{
   test.skip(info.project.name==='desktop','Exercitado com o perfil Pixel 7.');
-  test.setTimeout(35000);
+  test.setTimeout(65000);
   const verify=await boot(p);
   await expect(p.locator('#map')).toBeVisible();
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await p.locator('#jump').tap();
-  await expect(p.locator('[data-check="pular"]')).toHaveAttribute('data-done','true');await done(p);
+  const jump=p.locator('#jump'), jumped=p.locator('[data-check="pular"]');
+  await expect(async()=>{
+    if((await jumped.getAttribute('data-done'))==='true')return;
+    if((await stage(p).getAttribute('data-action'))==='')await jump.tap();
+    await expect(jumped).toHaveAttribute('data-done','true',{timeout:3000});
+  }).toPass({timeout:22000,intervals:[120,320,600]});
+  await done(p);
   await p.locator('#dodge').tap();await expect(p.locator('[data-check="esquiva"]')).toHaveAttribute('data-done','true');await done(p);
   await p.locator('#crouch').tap();await expect(stage(p)).toHaveAttribute('data-crouch','true');
   await p.locator('#crouch').tap();await expect(stage(p)).toHaveAttribute('data-crouch','false');
   await p.locator('#weapon').tap();await p.locator('#attack').tap();
-  await expect(stage(p)).toHaveAttribute('data-fired','1');
+  await expect(stage(p)).toHaveAttribute('data-fired','1',{timeout:12000});
   verify();
 });

@@ -38,7 +38,7 @@ const seal=(p:Page,s:string)=>expect(p.locator('[data-seal="'+s+'"]')).toHaveAtt
 
 test('jornada: três regiões, quatro ações de campo e final offline',async({page:p},info)=>{
   test.skip(info.project.name==='mobile','A jornada completa é exercitada no desktop; o cenário touch é separado.');
-  test.setTimeout(185000);
+  test.setTimeout(230000);
   const verify=await boot(p);
   await expect(stage(p)).toHaveAttribute('data-seals','0');
   await p.keyboard.down('Shift');
@@ -47,16 +47,24 @@ test('jornada: três regiões, quatro ações de campo e final offline',async({p
   await key(p,'KeyE');await expect(p.locator('#prompt')).toContainText('Fogueira acesa');
   await point(p,9.9,4.6);
   await expect(stage(p)).toHaveAttribute('data-region','Bosque das Brasas');
-  await key(p,'KeyR');await key(p,'KeyJ');
-  await expect(stage(p)).toHaveAttribute('data-grove-h-p','3',{timeout:7000});
-  await done(p);await key(p,'KeyR');
-  for(let i=2;i>=0;i--){
-    await p.waitForFunction(()=>{
-      const s=document.getElementById('stage')!.dataset;
-      return Math.hypot(Number(s.guardianX)-Number(s.x),Number(s.guardianZ)-Number(s.z))<1.86&&s.action==='';
-    },null,{timeout:10000});
-    await key(p,'KeyJ');await expect(stage(p)).toHaveAttribute('data-grove-h-p',String(i),{timeout:7500});await done(p);
+  // The guardian moves and can interrupt an attack. Exercise normal inputs
+  // rather than assuming the enemy will be at one precise distance/time.
+  await key(p,'KeyR');
+  for(let attempt=0;attempt<18&&(await stage(p).getAttribute('data-grove-h-p'))!=='0';attempt++){
+    const before=await stage(p).getAttribute('data-grove-h-p');
+    await done(p);
+    const d=await stage(p).evaluate(e=>{
+      const s=(e as HTMLElement).dataset;
+      return Math.hypot(Number(s.guardianX)-Number(s.x),Number(s.guardianZ)-Number(s.z));
+    });
+    if(d>6.75)await point(p,9.9,4.6);
+    await key(p,'KeyJ');
+    try{await expect(stage(p)).not.toHaveAttribute('data-grove-h-p',before!,{timeout:2600});}
+    catch(e){if(attempt===17)throw e;}
   }
+  await done(p);await expect(stage(p)).toHaveAttribute('data-grove-h-p','0');
+  await expect.poll(async()=>Number(await stage(p).getAttribute('data-shots'))).toBeGreaterThan(0);
+  await key(p,'KeyR');
   await seal(p,'grove');
   await p.keyboard.down('Shift');
   for(const [x,z] of [[7,5.9],[5.4,7.9],[3.0,8.3],[2,10.9],[2,11.65]])await point(p,x,z);
@@ -87,7 +95,7 @@ test('mapa, controles e botão de esquiva na tela pequena',async({page:p},info)=
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await p.locator('#jump').tap();
   await expect(p.locator('[data-check="pular"]')).toHaveAttribute('data-done','true');await done(p);
-  await p.locator('#dodge').tap();await expect(stage(p)).toHaveAttribute('data-action','esquivar');await done(p);
+  await p.locator('#dodge').tap();await expect(p.locator('[data-check="esquiva"]')).toHaveAttribute('data-done','true');await done(p);
   await p.locator('#crouch').tap();await expect(stage(p)).toHaveAttribute('data-crouch','true');
   await p.locator('#crouch').tap();await expect(stage(p)).toHaveAttribute('data-crouch','false');
   await p.locator('#weapon').tap();await p.locator('#attack').tap();

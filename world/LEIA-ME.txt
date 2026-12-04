@@ -1,0 +1,18 @@
+FRONTEIRA DO VIGIA
+Aventura 3D isométrica. A cripta original permanece como refúgio de treino.
+
+O terreno mede 38 × 38 unidades, aproximadamente dez vezes a área da sala de 12 × 12.
+Explore em qualquer ordem: o Bosque, a Torre Partida e a Galeria Afundada têm um selo
+cada. Com três selos, abra o Portão do Véu. O mapa e a trilha ajudam a orientar.
+A fogueira recupera a vida. Os selos ficam no navegador quando ele permite.
+
+PC: WASD/setas, Shift para correr, J ataque, K defesa/mira, Q esquiva, Espaço salto,
+C agachar, R trocar arma, E usar/subir. No celular, toque no chão ou use os
+direcionais e os botões na tela. Segure Defender para bloquear.
+
+npm ci --prefix world
+node world/build.mjs
+Abra dist/fronteira-do-vigia.html no Chrome ou Edge. Esse HTML é autocontido.
+A branch também compila o HTML pela workflow Game Studio CI.
+A arena original é o ponto de partida; o modelo do cavaleiro não foi remodelado.
+models.js.gz contém os modelos CC0 empacotados; as licenças estão em CREDITOS.txt.

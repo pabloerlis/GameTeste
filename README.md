@@ -63,3 +63,11 @@ Consulte [VALIDATION.md](docs/VALIDATION.md) para evidências, resultados e bloq
 ## Estudo isométrico: Vigia das Ruínas
 
 Após iniciar o laboratório, abra [`iso.html`](iso.html) no mesmo servidor. É uma tela independente para avaliar e exportar oito animações do sprite de 80 px, além de contraste, encaixe no piso e zoom, sem alterar o laboratório original. Veja [decisões e escopo](docs/ISO_CHARACTER.md).
+
+## Fronteira do Vigia
+
+Aventura experimental isométrica 3D da branch `fronteira-do-vigia`. A sala de treino
+original é o ponto de partida de um mapa de 38 × 38 unidades. Explore três regiões,
+reúna seus selos e abra o Portão do Véu. O HTML independente é
+`dist/fronteira-do-vigia.html` e integra o artefato `game-web` da CI.
+Os controles e o build manual estão em [world/LEIA-ME.txt](world/LEIA-ME.txt).

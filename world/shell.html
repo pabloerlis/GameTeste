@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fronteira do Vigia | Aventura 3D</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#e8edf1;background:#0a1019;--faint:#9daebe;--gold:#f1c383;--edge:#2b3a4b}
+body{margin:0}
+main{max-width:930px;margin:auto;padding:clamp(12px,3vw,28px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 0 14px}
+.kicker{margin:0 0 5px;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:10px;font-weight:800}
+h1{margin:0;font-family:Georgia,serif;font-size:clamp(1.7rem,5vw,2.8rem);font-weight:normal;line-height:1.02}
+.pocket{min-width:112px;border:1px solid #4b4136;background:#151a22;padding:7px 11px;border-radius:7px;flex-shrink:0;font-size:12px}
+.pocket small{display:block;color:var(--faint);font-size:9px;text-transform:uppercase;letter-spacing:.14em;margin-bottom:3px}
+#loot{color:var(--gold);font-weight:700}
+#stage{position:relative;height:clamp(310px,53dvh,530px);overflow:hidden;border:1px solid var(--edge);border-radius:11px;background:radial-gradient(ellipse at 50% 44%,#162436,#0a121f);touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#stage.pixel canvas{image-rendering:pixelated}
+#stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 95px #0509129e}
+.stage-tag{position:absolute;left:12px;top:12px;z-index:1;color:#c0ccda;font-size:10px;letter-spacing:.13em;text-transform:uppercase;padding:5px 8px;border:1px solid #ffffff28;border-radius:4px;background:#101926c7;pointer-events:none}
+#boot{position:absolute;left:12px;right:12px;top:45%;text-align:center;color:#ddd}
+#prompt{margin:12px 0;min-height:26px;color:#e5d2ad;font-size:14px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.cluster{display:flex;gap:6px;flex-wrap:wrap}
+button{min-height:44px;border:1px solid var(--edge);border-radius:7px;padding:8px 12px;background:#182434;color:#e4ebf4;font:inherit;font-size:13px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:active,button[aria-pressed=true]{background:#314154}
+button:disabled{opacity:.42;cursor:default}
+.dir{width:43px;padding:0;font-size:18px}
+#interact{background:#332719;border-color:#785830;color:#f6d5a5;font-weight:750}
+.help{color:var(--faint);font-size:12px;line-height:1.45;margin:12px 0 0}
+footer{color:#7e93a8;font-size:10px;margin:16px 0 6px}
+@media(max-width:490px){header{align-items:center}.pocket{min-width:96px;padding:6px 8px;font-size:11px}#stage{height:clamp(300px,47dvh,440px)}.controls{gap:8px}.dir{width:39px}.cluster{gap:5px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+#health{display:block;color:#f3a187;letter-spacing:.2em;margin-bottom:3px}
+.pocket{min-width:139px}
+.controls{align-items:start}
+#prompt{min-height:40px;margin:8px 0 6px;display:flex;align-items:center}
+.actionbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1;max-width:610px}
+.actionbar button{padding:6px 4px;font-weight:600;white-space:nowrap}
+.actionbar button:first-child{background:#3e2a1e;border-color:#886342}
+.actionbar button:nth-child(2){border-color:#52708b}
+.utility{justify-content:space-between;margin-top:9px;align-items:center}
+.utility .cluster button{min-height:35px;font-size:11px}
+.checks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.checks span{font-size:11px;color:#b1bbca;border:1px solid #2a3a4b;padding:3px 6px;border-radius:4px}
+.checks span[data-done=true]{color:#b4ebd6;border-color:#417969;background:#19342e}
+.checks span[data-done=true]::before{content:"✓ "}
+.summary{font-size:12px;color:#bfd1e2;margin:10px 0 0}
+small.key{display:block;font-size:9px;color:#bac2ce;margin-top:2px;font-weight:400;pointer-events:none}
+@media(max-width:650px){
+  main{padding:10px}
+  header{margin-bottom:8px}
+  h1{font-size:1.62rem}
+  .pocket{font-size:10px;min-width:116px;padding:4px 7px}
+  .controls{display:grid;grid-template-columns:91px 1fr;gap:9px}
+  .controls > .cluster:first-child{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+  .dir{width:42px}
+  .actionbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .actionbar button{font-size:11px;min-height:42px}
+  #stage{height:clamp(277px,47dvh,420px)}
+  #prompt{font-size:12px;min-height:33px}
+}
+
+:root{--gold:#f3c68a;--edge:#34464b;background:#0d1418;color:#eceddf}
+main{max-width:1050px}
+#stage{height:clamp(320px,55dvh,610px);background:radial-gradient(ellipse at 50% 44%,#253640,#0c141c)}
+#stage::after{box-shadow:inset 0 0 68px #080c1199}
+.hud-region{overflow:hidden;max-width:calc(100% - 141px);text-overflow:ellipsis;white-space:nowrap}
+#cue{position:absolute;z-index:2;left:50%;bottom:11px;transform:translateX(-50%);font-size:11px;color:#f6e0b8;background:#18201eea;border:1px solid #a4804b88;padding:5px 10px;border-radius:4px;white-space:nowrap;pointer-events:none}
+#cue:empty{display:none}
+.mapframe{position:absolute;right:9px;top:9px;z-index:1;width:105px;background:#101a20;border:1px solid #5f776d;padding:4px;border-radius:5px;pointer-events:none}
+.mapframe canvas{width:100%;height:auto;aspect-ratio:1}
+.mapframe small{display:block;text-align:center;color:#b7cbbf;text-transform:uppercase;font-size:8px;letter-spacing:.13em;margin:3px 0 1px}
+.journal{border:1px solid #354943;background:#142024;border-radius:8px;padding:11px 12px;margin:10px 0 8px}
+.journal h2{font-family:Georgia,serif;font-weight:normal;font-size:18px;margin:0 0 7px;color:#efd6a8}
+.journal ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.journal li{font-size:11px;color:#c3d1c8;line-height:1.4;min-width:0}
+.journal li b{font-size:12px;color:#f0e1c2;display:block}
+.journal li[data-done=true] b{color:#93d9ad}
+.journal li[data-done=true] b::after{content:' ✓'}
+#ending{border:1px solid #8e7449;background:#302a20;color:#f3dbac;padding:10px 12px;border-radius:6px;margin-top:9px;font-size:13px}
+#ending[hidden]{display:none}
+details summary{cursor:pointer;padding:7px 0;color:#b9c9be;font-size:12px}
+@media(max-width:650px){
+  .journal ul{grid-template-columns:1fr 1fr}
+  #stage{height:clamp(300px,49dvh,550px)}
+  .mapframe{right:7px;top:7px;width:84px}
+  .hud-region{max-width:calc(100% - 105px);font-size:8px}
+  h1{font-size:1.58rem}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="kicker">Aventura 3D · Mundo aberto</p><h1>Fronteira do Vigia</h1></div><div class="pocket"><small>Inventário</small><span id="health" aria-label="Vida">◆◆◆◆◆</span><span id="seals">0 / 3 selos</span></div></header>
+<section id="stage" aria-label="Mundo isométrico jogável">
+<span class="stage-tag hud-region" id="region">Refúgio da Cripta</span>
+<div class="mapframe"><canvas id="map" width="190" height="190" aria-label="Minimapa: B Bosque, T Torre, G Galeria, P Portão"></canvas><small>Mapa do Vigia</small></div>
+<div id="cue"></div><p id="boot" role="status">Abrindo a Fronteira…</p></section>
+<p id="prompt" role="status">Preparando a jornada.</p>
+<div class="controls">
+<div class="cluster" aria-label="Movimento">
+<button class="dir" data-dir="left" aria-label="Esquerda" disabled>←</button><button class="dir" data-dir="up" aria-label="Cima" disabled>↑</button><button class="dir" data-dir="down" aria-label="Baixo" disabled>↓</button><button class="dir" data-dir="right" aria-label="Direita" disabled>→</button>
+</div>
+<div class="actionbar" aria-label="Ações">
+<button id="attack" disabled>Atacar</button><button id="guard" aria-pressed="false" disabled>Defender</button><button id="dodge" disabled>Esquivar</button><button id="jump" disabled>Pular</button><button id="crouch" aria-pressed="false" disabled>Agachar</button><button id="weapon" aria-pressed="false" disabled>Arco</button><button id="interact" disabled>Usar / subir</button>
+</div>
+</div>
+<section class="journal" aria-label="Objetivo">
+<h2>O Véu e os três selos</h2>
+<ul>
+<li data-seal="grove"><b>B · Bosque</b>Derrote o Guardião de Cinzas.</li>
+<li data-seal="tower"><b>T · Torre</b>Suba no altar para pegar o selo.</li>
+<li data-seal="crypt"><b>G · Galeria</b>Entre agachado na passagem.</li>
+<li data-seal="gate"><b>P · Portão</b>Use os três selos para abrir o Véu.</li>
+</ul>
+<div id="ending" hidden><strong>Jornada concluída.</strong> O Véu está aberto. Você ainda pode explorar a Fronteira.</div>
+</section>
+<div class="utility cluster"><span id="loot">Relíquia × 0 · Selo × 0</span><div class="cluster"><button id="pixel" aria-pressed="false" disabled>Pixelado</button><button id="reset" disabled>Novo jogo</button></div></div>
+<details><summary>Treino na cripta · <span id="progress">0 / 8</span></summary>
+<div class="checks" aria-label="Desafios da arena original"><span data-check="espada">Espada</span><span data-check="defesa">Bloqueio</span><span data-check="esquiva">Esquiva</span><span data-check="pular">Salto</span><span data-check="escalar">Subida</span><span data-check="agachar">Passo furtivo</span><span data-check="arco">Flecha no alvo</span><span data-check="achar">Selo oculto</span></div></details>
+<p class="help">Toque no chão ou use WASD/setas (Shift corre). J ataca, K segura escudo/mira, Q esquiva, Espaço pula, C agacha, R troca a arma e E usa/sobe. Na tela, segure Defender. Siga as letras no minimapa. A fogueira perto do Bosque recupera vida. Os selos são salvos neste navegador quando ele permite.</p>
+<footer>Modelos: KayKit Adventurers e Dungeon Remastered, Kay Lousberg (CC0). Mapa, interface e campanha desenvolvidos para Fronteira do Vigia.</footer>
+</main>
+<!-- BUNDLED_SCRIPT -->
+</body>
+</html>
